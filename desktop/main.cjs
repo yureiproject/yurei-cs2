@@ -271,7 +271,12 @@ if (!gotLock) {
         setTimeout(() => { isQuitting = true; autoUpdater.quitAndInstall(true, true); }, 1200);
       });
       autoUpdater.on('error', error => publishUpdateStatus('error', { message: error.message }));
-      setTimeout(() => autoUpdater.checkForUpdates().catch(error => publishUpdateStatus('error', { message: error.message })), 1000);
+      const checkForUpdates = () => autoUpdater.checkForUpdates().catch(error => publishUpdateStatus('error', { message: error.message }));
+      setTimeout(checkForUpdates, 1000);
+      // Yurei now lives in the tray and is rarely restarted: keep checking so players still get updates.
+      setInterval(() => {
+        if (!['available', 'downloading', 'downloaded'].includes(updateStatus.state)) checkForUpdates();
+      }, 4 * 60 * 60 * 1000);
     }
   });
 
