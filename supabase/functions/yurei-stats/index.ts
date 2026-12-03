@@ -211,7 +211,10 @@ Deno.serve(async (req: Request) => {
               upstream(faceitBase + "/players/" + faceitId + "/stats/cs2", faceitKey),
               upstream(faceitBase + "/players/" + faceitId + "/history?" + new URLSearchParams({ game: "cs2", limit: "10" }), faceitKey),
             ]);
-            return { profile: faceitProfile, stats, history };
+            // Per-map `segments` are not displayed by the app and make up most of
+            // the stats payload; drop them to keep the `team` response small.
+            const { segments: _segments, ...slimStats } = (stats && typeof stats === "object") ? stats : {} as any;
+            return { profile: faceitProfile, stats: slimStats, history };
           } catch (error) {
             return { error: error instanceof Error ? error.message : "FACEIT API indisponible" };
           }
@@ -233,8 +236,13 @@ Deno.serve(async (req: Request) => {
           // already contains recent_matches. Prefer the non-empty source.
           const matches = matchRows(matchesPayload);
           const profileMatches = matchRows(profileData?.recent_matches);
+          // recent_matches is returned once, as `matches`; the app never reads it
+          // from the profile, so do not send the same rows twice.
+          const slimProfile = (profileData && typeof profileData === "object")
+            ? (({ recent_matches: _recent, ...rest }) => rest)(profileData)
+            : profileData;
           return {
-            profile: profileData,
+            profile: slimProfile,
             matches: matches.length ? matches : profileMatches,
             matchesError: matchesResult.status === "rejected"
               ? matchesResult.reason instanceof Error ? matchesResult.reason.message : "Historique Leetify indisponible"
