@@ -1,6 +1,6 @@
 {
   "name": "yurei-cs2-team",
-  "version": "1.0.29",
+  "version": "1.0.30",
   "description": "Yurei",
   "main": "desktop/main.cjs",
   "private": true,
@@ -28,6 +28,7 @@
     "files": [
       "index.html",
       "supabase-client.js",
+      "leetify-compat.js",
       "yurei.png",
       "yurei.ico",
       "desktop/**/*",
@@ -39,7 +40,11 @@
       "!desktop/installer-work/**/*",
       "!release/**/*",
       "local-map-media.js",
-      "assets/maps/**/*"
+      "lineups/**/*",
+      "boosts/**/*",
+      "callouts/**/*",
+      "!**/.gitkeep",
+      "!**/README.md"
     ],
     "win": {
       "icon": "yurei.ico",
