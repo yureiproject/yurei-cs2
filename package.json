@@ -1,6 +1,6 @@
 {
   "name": "yurei-cs2-team",
-  "version": "1.0.31",
+  "version": "1.0.32",
   "description": "Yurei",
   "main": "desktop/main.cjs",
   "private": true,

@@ -43,7 +43,25 @@ const activeNotifications = new Set();
 let launchHidden = process.argv.includes('--hidden');
 // Windows only delivers toast notifications for an app with an AppUserModelID
 // matching its Start menu shortcut (electron-builder uses build.appId).
-if (process.platform === 'win32') app.setAppUserModelId('com.yurei.cs2team');
+const appUserModelId = 'com.yurei.cs2team';
+if (process.platform === 'win32') app.setAppUserModelId(appUserModelId);
+// Taskbar pins made with older versions carry Electron's default ID (electron.app.Yurei),
+// so Windows shows the open window apart from the pinned icon. Align those pins with ours.
+function repairPinnedShortcuts() {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  const pinned = path.join(app.getPath('appData'), 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar');
+  let names = [];
+  try { names = fs.readdirSync(pinned).filter(name => name.toLowerCase().endsWith('.lnk')); } catch { return; }
+  const exe = path.resolve(process.execPath).toLowerCase();
+  for (const name of names) {
+    const link = path.join(pinned, name);
+    try {
+      const details = shell.readShortcutLink(link);
+      if (path.resolve(details.target || '').toLowerCase() !== exe || details.appUserModelId === appUserModelId) continue;
+      shell.writeShortcutLink(link, 'update', { appUserModelId });
+    } catch { /* a shortcut we cannot read or write is left as is */ }
+  }
+}
 const updateEnforcementEnabled = app.isPackaged && process.platform === 'win32';
 let updateStatus = { state: updateEnforcementEnabled ? 'checking' : 'unavailable' };
 const preferencePath = () => path.join(app.getPath('userData'), 'preferences.json');
@@ -229,6 +247,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     const preferences = readPreferences();
     applyLoginItem(preferences.launchAtStartup);
+    repairPinnedShortcuts();
     if (process.platform === 'win32') createTray();
     protocol.handle(contentScheme, request => {
       const { host, pathname } = new URL(request.url);
